@@ -1,0 +1,26 @@
+[
+  {
+    "id": "samrala-potato",
+    "name": "North bund",
+    "place": "Samrala, Punjab",
+    "lat": 30.836,
+    "lon": 76.193,
+    "crop": "potato",
+    "stage": "flowering",
+    "acres": 2.4,
+    "siting": "pocket",
+    "soil": "dry"
+  },
+  {
+    "id": "samrala-wheat",
+    "name": "Ridge plot",
+    "place": "Samrala, Punjab",
+    "lat": 30.841,
+    "lon": 76.188,
+    "crop": "wheat",
+    "stage": "tillering",
+    "acres": 3.1,
+    "siting": "ridge",
+    "soil": "dry"
+  }
+]
