@@ -21,6 +21,21 @@ const PER_DEGREE_HOUR = 0.051;
 const RADIATIVE_BUMP = 1.2;
 
 export function scoreField(field: Field, hours: HourPoint[]): Score {
+  if (!Array.isArray(hours) || hours.length === 0) {
+    throw new Error("Weather forecast is unavailable.");
+  }
+  for (let i = 0; i < hours.length; i++) {
+    const h = hours[i];
+    const time = Date.parse(h.time);
+    if (!Number.isFinite(time) ||
+        ![h.tempC, h.windMs, h.cloudPct, h.dewpointC].every(Number.isFinite) ||
+        h.windMs < 0 || h.cloudPct < 0 || h.cloudPct > 100) {
+      throw new Error("Weather forecast contains invalid readings.");
+    }
+    if (i > 0 && time - Date.parse(hours[i - 1].time) !== 3600000) {
+      throw new Error("Weather forecast must contain consecutive hourly readings.");
+    }
+  }
   const stage = stageInfo(field.crop, field.stage);
   const sitingDeltaC = SITING_INFO[field.siting].deltaC;
   const moistureBufferC = SOIL_INFO[field.soil].bufferC;
