@@ -11,8 +11,10 @@ type OpenMeteoHourly = {
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const lat = Number(url.searchParams.get("lat"));
-  const lon = Number(url.searchParams.get("lon"));
+  const latRaw = url.searchParams.get("lat");
+  const lonRaw = url.searchParams.get("lon");
+  const lat = latRaw?.trim() ? Number(latRaw) : NaN;
+  const lon = lonRaw?.trim() ? Number(lonRaw) : NaN;
   if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180) {
     return Response.json({ error: "Latitude and longitude are out of range." }, { status: 400 });
   }
@@ -36,8 +38,8 @@ export async function GET(request: Request) {
     }
     const payload = (await response.json()) as { hourly?: OpenMeteoHourly };
     const hours = sliceComingNight(payload.hourly);
-    if (hours.length === 0) {
-      return Response.json({ error: "The forecast had no hours for the coming night." }, { status: 502 });
+    if (hours.length !== 15 || hours.some((h, i) => ![h.tempC, h.dewpointC, h.windMs, h.cloudPct].every(Number.isFinite) || h.windMs < 0 || h.cloudPct < 0 || h.cloudPct > 100 || (i > 0 && Date.parse(h.time) - Date.parse(hours[i - 1].time) !== 3600000))) {
+      return Response.json({ error: "The forecast for the coming night is incomplete or invalid." }, { status: 502 });
     }
     return Response.json({
       source: "open-meteo",

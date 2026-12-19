@@ -67,3 +67,12 @@ test("night window follows Asia/Kolkata", () => {
   assert.equal(beforeDawn.start.toISOString(), fromIst(2026, 12, 16, 18).toISOString());
   assert.equal(beforeDawn.end.toISOString(), fromIst(2026, 12, 17, 8).toISOString());
 });
+
+test("missing weather cannot be scored as Clear", () => {
+  assert.throws(() => scoreField(potato, []), /unavailable/);
+});
+test("invalid and nonconsecutive weather readings are rejected", () => {
+  assert.throws(() => scoreField(potato, [{ ...calm[0], tempC: NaN }]), /invalid/);
+  assert.throws(() => scoreField(potato, [calm[0], calm[0]]), /consecutive/);
+  assert.throws(() => scoreField(potato, [calm[0], calm[2]]), /consecutive/);
+});

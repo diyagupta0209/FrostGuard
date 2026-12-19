@@ -1,0 +1,22 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: FrostGuard scoring API
+Resources:
+  ScoreFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../
+      Handler: aws/score-handler.handler
+      Runtime: nodejs22.x
+      Timeout: 10
+      MemorySize: 256
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints:
+          - aws/score-handler.ts
+        Target: es2022
+        Minify: true
+Outputs:
+  ScoreFunctionName:
+    Value: !Ref ScoreFunction

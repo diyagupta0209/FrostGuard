@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile, rename } from "node:fs/promises";
 import path from "node:path";
 import { SEED_FIELDS, parseField } from "./fields";
 import type { Field } from "./types";
@@ -21,7 +21,7 @@ async function load(): Promise<Field[]> {
   try {
     const raw = await readFile(filePath, "utf8");
     const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return persist(SEED_FIELDS);
+    if (!Array.isArray(parsed)) throw new Error("Invalid field storage format.");
     const fields = parsed.flatMap((item) => {
       if (!item || typeof item !== "object" || !("id" in item)) return [];
       const id = String((item as { id: unknown }).id);
@@ -29,14 +29,17 @@ async function load(): Promise<Field[]> {
       return "error" in field ? [] : [field];
     });
     return fields;
-  } catch {
-    return persist(SEED_FIELDS);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return persist(SEED_FIELDS);
+    throw error;
   }
 }
 
 async function persist(fields: Field[]): Promise<Field[]> {
   await mkdir(path.dirname(filePath), { recursive: true });
-  await writeFile(filePath, `${JSON.stringify(fields, null, 2)}\n`);
+  const temporary = `${filePath}.${crypto.randomUUID()}.tmp`;
+  await writeFile(temporary, `${JSON.stringify(fields, null, 2)}\n`);
+  await rename(temporary, filePath);
   return fields;
 }
 

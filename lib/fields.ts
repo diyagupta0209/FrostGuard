@@ -87,7 +87,7 @@ function cleanText(value: unknown, max: number): string | null {
 }
 
 function numberIn(value: unknown, min: number, max: number): number | null {
-  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  const parsed = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
   if (!Number.isFinite(parsed) || parsed < min || parsed > max) return null;
   return Math.round(parsed * 1000) / 1000;
 }
