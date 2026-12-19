@@ -37,3 +37,22 @@ Fields are stored in `data/fields.json` on this machine.
 ## The score, without a deployed account
 
 `lib/risk.ts` is the whole model. `aws/score-handler.ts` is that function behind a Lambda-shaped handler an hourly EventBridge rule would call. This repo runs the decision locally. It does not send SMS, train a model, or call Bedrock. The Hindi sentences are a template filled from the score, so the band cannot be invented by a language model.
+
+## Verification
+
+GitHub Actions runs npm ci, npm test, npm run lint and npm run build. Locally run the same commands before merging.
+
+## Deploy the scoring function to AWS
+
+Prerequisites: AWS CLI configured with an authorized IAM identity, AWS SAM CLI, Node.js 22 and esbuild available on PATH (for example npm install -g esbuild). From the repository root:
+
+```bash
+sam build --template-file aws/template.yaml
+sam deploy --guided
+````
+
+Use the stack output ScoreFunctionName to invoke the function with a JSON event containing a field and consecutive hourly readings, using aws lambda invoke. No public endpoint is created. The dashboard still scores locally; this template is a deployable scoring component, not a deployed or connected cloud backend. Delete the stack after the demo if no longer needed.
+
+## Limitations
+
+This is a shared, single-instance demonstration, not an authenticated multi-tenant service. Local JSON storage is not suitable for serverless persistence. Risk bands and financial loss estimates are heuristic scenarios, not validated crop damage forecasts. Confirm agricultural interventions with local experts. Automated notifications and Bedrock are not implemented. Do not represent them as working features.
