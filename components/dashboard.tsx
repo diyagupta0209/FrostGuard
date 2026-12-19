@@ -62,6 +62,7 @@ export function Dashboard() {
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       setLiveLoading(true);
+      setLiveHours({});
       setLiveError(null);
       void Promise.all(
         keys.map(async (key) => {
@@ -95,7 +96,7 @@ export function Dashboard() {
     return fields.map((field) => ({ field, score: scoreFor(field, mode, liveHours) }));
   }, [fields, mode, liveHours]);
 
-  const ready = scored.filter((item): item is { field: Field; score: Score } => item.score !== null);
+  const ready = (mode === "live" && (liveLoading || liveError) ? [] : scored).filter((item): item is { field: Field; score: Score } => item.score !== null);
   const ranked = [...ready].sort((a, b) => BAND_RANK[a.score.band] - BAND_RANK[b.score.band] || b.score.lossInr - a.score.lossInr);
   const selected = ranked.find((item) => item.field.id === selectedId) ?? ranked[0] ?? null;
   const heroCopy = selected ? planCopy(selected.field, selected.score, lang) : null;
@@ -112,6 +113,7 @@ export function Dashboard() {
     setPendingId(id);
     const previous = fields;
     setFields(fields.map((field) => (field.id === id ? { ...field, ...patch } : field)));
+    try {
     const response = await fetch(`/api/fields/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -124,21 +126,27 @@ export function Dashboard() {
     } else {
       setFields((current) => current?.map((field) => (field.id === id ? body.field! : field)) ?? current);
     }
-    setPendingId(null);
+    } catch {
+      setFields(previous);
+      setActionError("Network error. The field was not updated.");
+    } finally { setPendingId(null); }
   }
 
   async function removeField(id: string) {
     setActionError(null);
     setPendingId(id);
+    try {
     const response = await fetch(`/api/fields/${id}`, { method: "DELETE" });
     const body = (await response.json().catch(() => null)) as { error?: string } | null;
     if (!response.ok) setActionError(body?.error ?? "The field could not be removed.");
     else setFields((current) => current?.filter((field) => field.id !== id) ?? current);
-    setPendingId(null);
+    } catch { setActionError("Network error. The field could not be removed."); }
+    finally { setPendingId(null); }
   }
 
   async function restore() {
     setActionError(null);
+    try {
     const response = await fetch("/api/fields", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -152,6 +160,7 @@ export function Dashboard() {
     setFields(body.fields);
     setSelectedId("samrala-potato");
     setMode("radiative");
+    } catch { setActionError("Network error. Demo fields could not be restored."); }
   }
 
   return (
@@ -273,7 +282,7 @@ export function Dashboard() {
       ) : null}
 
       <footer className="border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
-        Canopy temperature is the station air, adjusted for a frost pocket, flat ground, or a ridge, plus 0.8°C if the soil was irrigated yesterday. Act means two or more hours at or below that crop and stage. Rupees use a locked demo mandi price. The saved night is 8 January, 6 PM to 8 AM IST, not the live sky. Live hours come from Open-Meteo. The Hindi plan is filled from those numbers. It does not invent the band.
+        Canopy temperature is the station air, adjusted for a frost pocket, flat ground, or a ridge, plus 0.8°C if the soil was irrigated yesterday. Act means two or more hours at or below that crop and stage. Rupees are illustrative scenario estimates using unvalidated damage coefficients and a locked demo mandi price, not predicted actual losses. The saved night is 8 January, 6 PM to 8 AM IST, not the live sky. Live hours come from Open-Meteo. The Hindi plan is filled from those numbers. It does not invent the band.
       </footer>
 
       <FieldDialog
@@ -298,7 +307,7 @@ function scoreFor(field: Field, mode: SkyMode, liveHours: Record<string, HourPoi
   if (mode === "windy") return scoreField(field, scenarioHours("windy"));
   const hours = liveHours[coordKey(field)];
   if (!hours?.length) return null;
-  return scoreField(field, hours);
+  try { return scoreField(field, hours); } catch { return null; }
 }
 
 function coordKey(field: Field): string {
